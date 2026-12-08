@@ -6,43 +6,43 @@ sibling checkout, application configuration, or private package registry.
 ## Run the CI checks locally
 
 Install Bash, [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.8,
-and the Python versions to check. Network access to Python downloads and PyPI is
-needed. From this repository:
+and the Python versions to check. The following commands use Python 3.11 to run
+the full local check. Dependency installation requires access to PyPI.
 
 ```sh
-uv python install 3.11 3.12 3.13 3.14
+uv python install 3.11
 ./scripts/ci.sh 3.11
-./scripts/ci.sh 3.12
-./scripts/ci.sh 3.13
-./scripts/ci.sh 3.14
 ```
 
-Each invocation creates a temporary uv cache and three fresh virtual environments;
-it does not reuse `.venv`, `dist`, or a populated wheelhouse. It runs:
+Each invocation creates a fresh uv cache and virtual environments in a temporary
+directory. Ruff checks `src`, `tests`, `examples`, and `scripts`. The script builds
+the sdist and wheel with `uv build --no-sources`, then checks both with Twine
+7.0.0 in strict mode. It also checks metadata, README, `py.typed`, the MIT
+license, and sdist contents, including guides, examples, tests, and scripts.
 
-1. `uv sync --locked --python <version> --group dev`, preserving `uv.lock`.
-2. Ruff lint and format checks on `src`, `tests`, `examples`, and `scripts`, then
-   the complete pytest suite with the existing warnings policy.
-3. `uv build --no-sources`, which builds a source distribution and then a wheel
-   from that source distribution. Twine 7.0.0 checks both with `check --strict`.
-4. Distribution checks for version, Python requirement, README, `py.typed`, the
-   original MIT license, and source distribution contents (including guides,
-   examples, tests, and validation scripts).
-5. Separate clean installations of the wheel and source distribution with real
-   runtime dependencies, followed by `uv pip check` and an isolated Python smoke
-   test outside the checkout. The smoke test verifies the installed import path,
-   version, Pydantic configuration, FastAPI lifespan, service lease, and cleanup.
+The complete pytest suite exercises the installed wheel with the dependencies
+from `uv.lock`. Both the wheel and sdist also get separate clean installations
+with runtime dependencies resolved from PyPI. Each installation runs `uv pip
+check` and verifies the import path, version, Pydantic configuration, FastAPI
+lifespan, service lease, and cleanup outside the checkout.
 
-The development tests use locked dependencies. Clean installations resolve the
-published dependency ranges from PyPI, so they also exercise installation without
-the development lockfile. Twine runs in its own isolated tool environment.
-
-Temporary environments and artifacts are removed on exit. To keep the validated
-wheel and source distribution, pass a destination that does not already exist
-(its parent directory must exist):
+To retain the distributions after a full validation, pass a new destination in
+an existing directory.
 
 ```sh
 ./scripts/ci.sh 3.11 /tmp/fastapi-cordis-dist-311
+```
+
+To reproduce the CI matrix with one build, start with a new output path. The
+build step checks the source and exercises the sdist. Each test step installs
+the same wheel, runs the complete suite, and tests a clean runtime installation.
+
+```sh
+uv python install 3.11 3.12 3.13 3.14
+./scripts/ci.sh --build 3.11 /tmp/fastapi-cordis-ci-dist
+for version in 3.11 3.12 3.13 3.14; do
+  ./scripts/ci.sh --test-wheel "$version" /tmp/fastapi-cordis-ci-dist
+done
 ```
 
 Workflow and shell checks are separate from Python package checks:
@@ -55,10 +55,10 @@ bash -n scripts/ci.sh
 ## GitHub Actions
 
 `ci.yml` runs on pull requests, pushes to `main`, manual dispatch, and reusable
-workflow calls. Its Python 3.11, 3.12, 3.13, and 3.14 matrix runs the same local
-script on the documented [`ubuntu-24.04` runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
-Every cell builds and installs both artifacts. The Python 3.11 cell saves the
-validated distributions as `distributions-<commit SHA>` for seven days.
+workflow calls. The `code-quality` job builds and checks the distributions once
+with Python 3.11 and saves them as `distributions-<commit SHA>` for seven days.
+The four matrix jobs download that artifact and test the same wheel on Python
+3.11, 3.12, 3.13, and 3.14. The jobs run on [Ubuntu 24.04](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
 All external actions are pinned to full commit IDs, with release comments. Jobs
 have timeouts, checkout credentials are not persisted, and default permissions
@@ -105,7 +105,7 @@ gh workflow run publish.yml --ref v0.2.2
 
 The publish run checks out its exact event SHA, checks the version tag, and calls
 the complete CI matrix at the same revision. Only after all cells pass does it
-download this run's validated Python 3.11 artifacts and upload them with the
+download this run's shared distributions and upload them with the
 [PyPA publishing action](https://github.com/pypa/gh-action-pypi-publish). It does
 not rebuild in the publishing job or download artifacts from a different run.
 Only that final job receives `id-token: write`, with the `pypi` GitHub

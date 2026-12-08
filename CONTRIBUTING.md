@@ -14,13 +14,13 @@ uv run ruff check src tests examples scripts
 uv run ruff format --check src tests examples scripts
 ```
 
-Python 3.11 is the minimum supported version. Check the built wheel on that
-version as well as the development interpreter. The shared CI script runs lint,
-format, tests, builds, strict metadata checks, and clean wheel/sdist installations:
+Python 3.11 is the minimum supported version. The commands below run the full
+local validation there and then test the same wheel on the development interpreter.
+Use a new output directory for each build.
 
 ```sh
-./scripts/ci.sh 3.11
-./scripts/ci.sh 3.14
+./scripts/ci.sh 3.11 /tmp/fastapi-cordis-dev-dist
+./scripts/ci.sh --test-wheel 3.14 /tmp/fastapi-cordis-dev-dist
 ```
 
 Each invocation starts with fresh temporary environments. CI also checks Python
@@ -52,9 +52,8 @@ prek run --all-files
 
 The Ruff version and checked paths are pinned in
 [the hook configuration](.pre-commit-config.yaml); the Python rules remain in
-[pyproject.toml](pyproject.toml). CI uses these same hooks on all tracked files
-within their configured paths. Existing package, integration, and release checks
-run independently.
+[pyproject.toml](pyproject.toml). CI runs the locked Ruff version across
+the same directories in its distribution build job.
 
 ## Branches and commits
 
