@@ -54,6 +54,9 @@ jobs:
       - name: Verify the distributions before uploading
         working-directory: dist
         run: |
+          shopt -s nullglob dotglob
+          files=(*)
+          test "${#files[@]}" -eq 3
           sha256sum --strict --check SHA256SUMS
           rm SHA256SUMS
       - name: Upload with Trusted Publishing
