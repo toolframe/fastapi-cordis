@@ -57,7 +57,11 @@ jobs:
           shopt -s nullglob dotglob
           files=(*)
           test "${#files[@]}" -eq 3
-          sha256sum --strict --check SHA256SUMS
+          wheels=(*.whl)
+          sources=(*.tar.gz)
+          test "${#wheels[@]}" -eq 1
+          test "${#sources[@]}" -eq 1
+          sha256sum -- "${wheels[0]}" "${sources[0]}" | cmp - SHA256SUMS
           rm SHA256SUMS
       - name: Upload with Trusted Publishing
         uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
