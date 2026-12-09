@@ -57,8 +57,9 @@ bash -n scripts/ci.sh
 `ci.yml` runs on pull requests, pushes to `main`, manual dispatch, and reusable
 workflow calls. The `code-quality` job builds and checks the distributions once
 with Python 3.11 and saves them as `distributions-<commit SHA>` for seven days.
-The four matrix jobs download that artifact and test the same wheel on Python
-3.11, 3.12, 3.13, and 3.14. The jobs run on [Ubuntu 24.04](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+The artifact includes `SHA256SUMS` for the versioned wheel and sdist. Each
+matrix job verifies both hashes before it tests the wheel on Python 3.11, 3.12,
+3.13, or 3.14. The jobs run on [Ubuntu 24.04](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
 All external actions are pinned to full commit IDs, with release comments. Jobs
 have timeouts, checkout credentials are not persisted, and default permissions
@@ -105,7 +106,8 @@ gh workflow run publish.yml --ref v0.2.2
 
 The publish run checks out its exact event SHA, checks the version tag, and calls
 the complete CI matrix at the same revision. Only after all cells pass does it
-download this run's shared distributions and upload them with the
+download this run's shared distributions, verify their SHA-256 hashes, and
+upload the wheel and sdist with the
 [PyPA publishing action](https://github.com/pypa/gh-action-pypi-publish). It does
 not rebuild in the publishing job or download artifacts from a different run.
 Only that final job receives `id-token: write`, with the `pypi` GitHub

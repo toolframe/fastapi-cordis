@@ -33,6 +33,9 @@ jobs:
           enable-cache: false
       - name: Lint, build, check both distributions and exercise the sdist
         run: ./scripts/ci.sh --build 3.11 "$RUNNER_TEMP/cordis-dist"
+      - name: Record the validated wheel and sdist hashes
+        working-directory: ${{ runner.temp }}/cordis-dist
+        run: sha256sum -- *.whl *.tar.gz | tee SHA256SUMS
       - name: Share the distributions with validation and publishing
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -40,6 +43,7 @@ jobs:
           path: |
             ${{ runner.temp }}/cordis-dist/*.whl
             ${{ runner.temp }}/cordis-dist/*.tar.gz
+            ${{ runner.temp }}/cordis-dist/SHA256SUMS
           if-no-files-found: error
           overwrite: true
           retention-days: 7
@@ -73,6 +77,9 @@ jobs:
         with:
           name: distributions-${{ github.sha }}
           path: ${{ runner.temp }}/cordis-dist
+      - name: Verify the downloaded candidate hashes
+        working-directory: ${{ runner.temp }}/cordis-dist
+        run: sha256sum --strict --check SHA256SUMS
       - name: Test the installed wheel and exercise a clean runtime installation
         env:
           PYTHON_VERSION: ${{ matrix.python-version }}
