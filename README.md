@@ -69,6 +69,7 @@ implementation does not run JavaScript Cordis plugins.
 | Handle lifecycle and events | [Lifecycle](docs/lifecycle.md) / [Events](docs/events.md) |
 | Integrate FastAPI | [HTTP and management](docs/fastapi.md) |
 | Run an asyncio example | [Reactive example](examples/reactive.py) |
+| Explore a host that uses fastapi-cordis | [Toolframe Docs](https://toolframe.github.io/toolframe-docs/) / [How Core runs plugins](https://toolframe.github.io/toolframe-docs/core/) |
 | Contribute or run checks | [Contributing](CONTRIBUTING.md) / [Verification](docs/ci.md) |
 | Review version changes | [Changelog](CHANGELOG.md) |
 
